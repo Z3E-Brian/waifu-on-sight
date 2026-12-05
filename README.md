@@ -1,11 +1,11 @@
-# Miras WT
+# Waifu on Sight
 
 Ventanita para Windows que muestra tus miras de tanque de War Thunder dibujadas en el visor, dónde cae cada una
 respecto al punto de mira, y te deja agregar miras nuevas arrastrando el `.zip` o el `.blk` que bajaste.
 
 ## Usarla
 
-1. Baja **`MirasWT.exe`** de [Releases](../../releases/latest) y ábrelo. No se instala nada: usa .NET Framework
+1. Baja **`WaifuOnSight.exe`** de [Releases](../../releases/latest) y ábrelo. No se instala nada: usa .NET Framework
    4.8, que ya viene con Windows 10 y 11.
 2. Si Windows dice «Windows protegió tu PC» (el programa no está firmado): **Más información → Ejecutar de todas
    formas**.
@@ -28,7 +28,7 @@ Necesita el SDK de .NET (cualquier versión reciente) en Windows:
 
 ```
 dotnet run --project pruebas        # pruebas del núcleo y del dibujo
-dotnet build src/MirasWT -c Release -o publicar
+dotnet build src/WaifuOnSight -c Release -o publicar
 ```
 
 Cada push compila y prueba en GitHub Actions; una etiqueta `v*` publica el `.exe` en Releases.

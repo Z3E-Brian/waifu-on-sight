@@ -2,7 +2,7 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 
-namespace MirasWT
+namespace WaifuOnSight
 {
     /// <summary>Dibuja una mira en su lugar del visor: negro sobre gris claro como en el juego, punto de mira en ámbar.</summary>
     public static class Dibujo

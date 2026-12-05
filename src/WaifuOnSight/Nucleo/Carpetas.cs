@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace MirasWT
+namespace WaifuOnSight
 {
     /// <summary>
     /// Dónde guarda War Thunder las miras: <c>Saves\&lt;cuenta&gt;\production\UserSights</c> dentro de

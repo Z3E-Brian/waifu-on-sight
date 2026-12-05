@@ -4,7 +4,7 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Windows.Forms;
 
-namespace MirasWT
+namespace WaifuOnSight
 {
     /// <summary>Una mira en grande, con dónde cae respecto al punto de mira y qué hacer con ella.</summary>
     sealed class Detalle : Form

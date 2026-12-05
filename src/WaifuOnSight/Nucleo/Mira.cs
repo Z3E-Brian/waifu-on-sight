@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace MirasWT
+namespace WaifuOnSight
 {
     /// <summary>
     /// Una mira de tanque de War Thunder: un .blk de texto con líneas (<c>line:p4=x0,y0,x1,y1</c>) y cuadriláteros

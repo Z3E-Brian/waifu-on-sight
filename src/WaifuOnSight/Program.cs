@@ -1,7 +1,7 @@
 using System;
 using System.Windows.Forms;
 
-namespace MirasWT
+namespace WaifuOnSight
 {
     static class Program
     {
@@ -17,7 +17,7 @@ namespace MirasWT
 
         static void Fallo(Exception e)
         {
-            MessageBox.Show("Algo salió mal:\n\n" + e.Message, "Miras WT", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("Algo salió mal:\n\n" + e.Message, "Waifu on Sight", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }

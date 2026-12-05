@@ -4,7 +4,7 @@ using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace MirasWT
+namespace WaifuOnSight
 {
     /// <summary>Colores, letra y detalles de Windows para una ventana oscura y sobria con acento ámbar.</summary>
     static class Tema

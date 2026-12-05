@@ -4,7 +4,7 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Windows.Forms;
 
-namespace MirasWT
+namespace WaifuOnSight
 {
     /// <summary>Una mira en la lista: su dibujo en el visor, el nombre, para qué tanques es y dónde cae.</summary>
     sealed class Tarjeta : Control

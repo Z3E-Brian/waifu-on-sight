@@ -4,11 +4,11 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <RootNamespace>MirasWT</RootNamespace>
-    <AssemblyName>MirasWT</AssemblyName>
-    <AssemblyTitle>Miras WT</AssemblyTitle>
-    <Product>Miras WT</Product>
-    <Version>1.0.0</Version>
+    <RootNamespace>WaifuOnSight</RootNamespace>
+    <AssemblyName>WaifuOnSight</AssemblyName>
+    <AssemblyTitle>Waifu on Sight</AssemblyTitle>
+    <Product>Waifu on Sight</Product>
+    <Version>1.1.0</Version>
     <ApplicationIcon>miras.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <DebugType>none</DebugType>

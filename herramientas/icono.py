@@ -1,4 +1,4 @@
-"""Dibuja src/MirasWT/miras.ico: un visor con el punto de mira en ámbar (mismos colores que la app).
+"""Dibuja src/WaifuOnSight/miras.ico: un visor con el punto de mira en ámbar (mismos colores que la app).
 
 Uso: python3 herramientas/icono.py   (necesita Pillow)
 """
@@ -22,6 +22,6 @@ def icono(lado: int = 1024) -> Image.Image:
 
 
 if __name__ == "__main__":
-    destino = Path(__file__).resolve().parent.parent / "src/MirasWT/miras.ico"
+    destino = Path(__file__).resolve().parent.parent / "src/WaifuOnSight/miras.ico"
     icono().resize((256, 256), Image.LANCZOS).save(destino, sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (256, 256)])
     print(destino)

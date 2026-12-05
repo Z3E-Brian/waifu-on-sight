@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace MirasWT
+namespace WaifuOnSight
 {
     /// <summary>
     /// Agrega miras desde .zip, .blk o carpetas. Cada mira va a <c>UserSights\all_tanks</c> (o a la carpeta de un

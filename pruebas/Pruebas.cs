@@ -10,7 +10,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
 
-namespace MirasWT.Pruebas
+namespace WaifuOnSight.Pruebas
 {
     /// <summary>Pruebas del núcleo y del dibujo. Uso: Pruebas.exe [carpeta para las imágenes]</summary>
     static class Pruebas

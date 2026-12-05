@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.VisualBasic.FileIO;
 
-namespace MirasWT
+namespace WaifuOnSight
 {
     /// <summary>
     /// La ventana: las miras de la cuenta dibujadas en el visor. Se agregan arrastrando .zip, .blk o carpetas (o con
@@ -37,13 +37,13 @@ namespace MirasWT
         }
 
         static string Configuracion =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MirasWT", "carpeta.txt");
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WaifuOnSight", "carpeta.txt");
 
         public Ventana()
         {
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))   // la pantalla; CreateGraphics crearía la ventana antes de tiempo
                 escala = g.DpiX / 96f;
-            Text = "Miras WT";
+            Text = "Waifu on Sight";
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             AutoScaleMode = AutoScaleMode.None;
             BackColor = Tema.Fondo;
@@ -74,7 +74,7 @@ namespace MirasWT
                 b.Margin = new Padding(E(8), 0, 0, 0);
                 botones.Controls.Add(b);
             }
-            var titulo = new Label { Text = "Miras WT", Font = Tema.Titulo, AutoSize = true, Location = new Point(E(22), E(12)) };
+            var titulo = new Label { Text = "Waifu on Sight", Font = Tema.Titulo, AutoSize = true, Location = new Point(E(22), E(12)) };
             subtitulo = new Label { ForeColor = Tema.Tenue, AutoSize = true, Location = new Point(E(25), E(50)) };
             arriba.Controls.Add(botones);
             arriba.Controls.Add(titulo);
@@ -171,7 +171,7 @@ namespace MirasWT
             if (userSights != null)
                 return true;
             MessageBox.Show(this, "No encontré la carpeta de War Thunder. Abre el juego una vez o elígela a mano.",
-                            "Miras WT", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            "Waifu on Sight", MessageBoxButtons.OK, MessageBoxIcon.Information);
             ElegirCarpeta();
             return userSights != null;
         }
@@ -257,7 +257,7 @@ namespace MirasWT
         public bool Quitar(string ruta)
         {
             string nombre = Path.GetFileNameWithoutExtension(ruta);
-            if (MessageBox.Show(this, "¿Quitar la mira «" + nombre + "»? Se va a la papelera.", "Miras WT",
+            if (MessageBox.Show(this, "¿Quitar la mira «" + nombre + "»? Se va a la papelera.", "Waifu on Sight",
                                 MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK)
                 return false;
             try
