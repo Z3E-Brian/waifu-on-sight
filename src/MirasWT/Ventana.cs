@@ -49,7 +49,8 @@ namespace MirasWT
             BackColor = Tema.Fondo;
             ForeColor = Tema.Texto;
             Font = Tema.Normal;
-            ClientSize = new Size(E(1040), E(720));
+            Rectangle pantalla = Screen.PrimaryScreen.WorkingArea;   // que entre entera, también en pantallas chicas
+            Size = new Size(Math.Min(E(1060), pantalla.Width * 9 / 10), Math.Min(E(760), pantalla.Height * 9 / 10));
             MinimumSize = new Size(E(520), E(420));
             StartPosition = FormStartPosition.CenterScreen;
             AllowDrop = true;
