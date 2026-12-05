@@ -1,0 +1,53 @@
+name: Compilar
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pruebas
+        run: dotnet run --project pruebas -c Release -- salida
+
+      - name: Compilar
+        run: dotnet build src/MirasWT -c Release -o publicar
+
+      - name: Captura de la ventana con miras de muestra
+        shell: pwsh
+        run: |
+          $us = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\WarThunder\Saves\1\production\UserSights'
+          New-Item -ItemType Directory -Force (Join-Path $us 'all_tanks') | Out-Null
+          Copy-Item pruebas\muestras\*.blk (Join-Path $us 'all_tanks')
+          Copy-Item pruebas\muestras\suelta\*.blk $us
+          $app = Start-Process publicar\MirasWT.exe -PassThru
+          Start-Sleep -Seconds 10
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $img.Save((Join-Path $PWD 'salida\ventana.png'))
+          if ($app.HasExited) { throw "La app se cerró sola (código $($app.ExitCode))" }
+          Stop-Process $app
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MirasWT
+          path: |
+            publicar/MirasWT.exe
+            salida/
+
+      - name: Publicar la versión
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME publicar/MirasWT.exe --title "Miras WT $env:GITHUB_REF_NAME" --notes-file NOTAS.md

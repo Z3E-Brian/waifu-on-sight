@@ -1,0 +1,48 @@
+crosshairHorVertSize:p2=3, 2
+drawCentralLineVert:b=yes
+crosshair_distances{
+  distance:p3=400, 4, 0
+}
+drawLines{
+  line{line:p4=-0.13000, -0.15000, -0.13086, -0.13905;move:b=false;}
+  line{line:p4=-0.13086, -0.13905, -0.13343, -0.12837;move:b=false;}
+  line{line:p4=-0.13343, -0.12837, -0.13763, -0.11822;move:b=false;}
+  line{line:p4=-0.13763, -0.11822, -0.14337, -0.10886;move:b=false;}
+  line{line:p4=-0.14337, -0.10886, -0.15050, -0.10050;move:b=false;}
+  line{line:p4=-0.15050, -0.10050, -0.15886, -0.09337;move:b=false;}
+  line{line:p4=-0.15886, -0.09337, -0.16822, -0.08763;move:b=false;}
+  line{line:p4=-0.16822, -0.08763, -0.17837, -0.08343;move:b=false;}
+  line{line:p4=-0.17837, -0.08343, -0.18905, -0.08086;move:b=false;}
+  line{line:p4=-0.18905, -0.08086, -0.20000, -0.08000;move:b=false;}
+  line{line:p4=-0.20000, -0.08000, -0.21095, -0.08086;move:b=false;}
+  line{line:p4=-0.21095, -0.08086, -0.22163, -0.08343;move:b=false;}
+  line{line:p4=-0.22163, -0.08343, -0.23178, -0.08763;move:b=false;}
+  line{line:p4=-0.23178, -0.08763, -0.24114, -0.09337;move:b=false;}
+  line{line:p4=-0.24114, -0.09337, -0.24950, -0.10050;move:b=false;}
+  line{line:p4=-0.24950, -0.10050, -0.25663, -0.10886;move:b=false;}
+  line{line:p4=-0.25663, -0.10886, -0.26237, -0.11822;move:b=false;}
+  line{line:p4=-0.26237, -0.11822, -0.26657, -0.12837;move:b=false;}
+  line{line:p4=-0.26657, -0.12837, -0.26914, -0.13905;move:b=false;}
+  line{line:p4=-0.26914, -0.13905, -0.27000, -0.15000;move:b=false;}
+  line{line:p4=-0.27000, -0.15000, -0.26914, -0.16095;move:b=false;}
+  line{line:p4=-0.26914, -0.16095, -0.26657, -0.17163;move:b=false;}
+  line{line:p4=-0.26657, -0.17163, -0.26237, -0.18178;move:b=false;}
+  line{line:p4=-0.26237, -0.18178, -0.25663, -0.19114;move:b=false;}
+  line{line:p4=-0.25663, -0.19114, -0.24950, -0.19950;move:b=false;}
+  line{line:p4=-0.24950, -0.19950, -0.24114, -0.20663;move:b=false;}
+  line{line:p4=-0.24114, -0.20663, -0.23178, -0.21237;move:b=false;}
+  line{line:p4=-0.23178, -0.21237, -0.22163, -0.21657;move:b=false;}
+  line{line:p4=-0.22163, -0.21657, -0.21095, -0.21914;move:b=false;}
+  line{line:p4=-0.21095, -0.21914, -0.20000, -0.22000;move:b=false;}
+  line{line:p4=-0.20000, -0.22000, -0.18905, -0.21914;move:b=false;}
+  line{line:p4=-0.18905, -0.21914, -0.17837, -0.21657;move:b=false;}
+  line{line:p4=-0.17837, -0.21657, -0.16822, -0.21237;move:b=false;}
+  line{line:p4=-0.16822, -0.21237, -0.15886, -0.20663;move:b=false;}
+  line{line:p4=-0.15886, -0.20663, -0.15050, -0.19950;move:b=false;}
+  line{line:p4=-0.15050, -0.19950, -0.14337, -0.19114;move:b=false;}
+  line{line:p4=-0.14337, -0.19114, -0.13763, -0.18178;move:b=false;}
+  line{line:p4=-0.13763, -0.18178, -0.13343, -0.17163;move:b=false;}
+  line{line:p4=-0.13343, -0.17163, -0.13086, -0.16095;move:b=false;}
+  line{line:p4=-0.13086, -0.16095, -0.13000, -0.15000;move:b=false;}
+  line{line:p4=-0.5, 0, 0.5, 0;move:b=false;}
+}

@@ -1,0 +1,13 @@
+crosshairHorVertSize:p2=3, 2
+drawCentralLineVert:b=yes
+crosshair_distances{
+  distance:p3=400, 4, 0
+}
+drawLines{
+  line{line:p4=0.25000, -0.29000, 0.30290, -0.12719;move:b=false;}
+  line{line:p4=0.30290, -0.12719, 0.16440, -0.22781;move:b=false;}
+  line{line:p4=0.16440, -0.22781, 0.33560, -0.22781;move:b=false;}
+  line{line:p4=0.33560, -0.22781, 0.19710, -0.12719;move:b=false;}
+  line{line:p4=0.19710, -0.12719, 0.25000, -0.29000;move:b=false;}
+  line{line:p4=-0.5, 0, 0.5, 0;move:b=false;}
+}
