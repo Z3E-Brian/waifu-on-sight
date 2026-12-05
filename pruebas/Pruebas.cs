@@ -168,7 +168,9 @@ namespace MirasWT.Pruebas
                     int cy = (int)Math.Round(-marco[2] / (marco[3] - marco[2]) * img.Height);
                     int r = (int)Math.Round(Math.Max(4, 640 / 90.0));
                     Cierto(Ambar(img.GetPixel(cx + r, cy)), nombre + ": el aro del punto de mira en (0, 0)");
-                    Cierto(Oscuros(img) > 200, nombre + ": la figura se dibuja");
+                    int Px(double v, int a, int b) => (int)Math.Round((v - marco[a]) / (marco[b] - marco[a]) * (b == 1 ? img.Width : img.Height));
+                    var figura = Rectangle.FromLTRB(Px(m.Caja[0], 0, 1), Px(m.Caja[2], 2, 3), Px(m.Caja[1], 0, 1), Px(m.Caja[3], 2, 3));
+                    Cierto(Oscuros(img, figura) > 100, nombre + ": la figura se dibuja en su recuadro");
                     img.Save(Path.Combine(salida, Path.GetFileNameWithoutExtension(nombre) + ".png"), ImageFormat.Png);
                 }
             }
@@ -202,12 +204,12 @@ namespace MirasWT.Pruebas
 
         static bool Ambar(Color c) => c.R > 180 && c.G > 110 && c.G < 200 && c.B < 120;
 
-        static int Oscuros(Bitmap img)
+        static int Oscuros(Bitmap img, Rectangle zona)
         {
             int n = 0;
-            for (int y = 0; y < img.Height; y += 2)
-                for (int x = 0; x < img.Width; x += 2)
-                    if (img.GetPixel(x, y).GetBrightness() < 0.25f)
+            for (int y = Math.Max(0, zona.Top); y < Math.Min(img.Height, zona.Bottom); y++)
+                for (int x = Math.Max(0, zona.Left); x < Math.Min(img.Width, zona.Right); x++)
+                    if (img.GetPixel(x, y).GetBrightness() < 0.5f)
                         n++;
             return n;
         }
