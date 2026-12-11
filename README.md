@@ -1,7 +1,8 @@
 # Waifu on Sight
 
 Ventanita para Windows que muestra tus miras de tanque de War Thunder dibujadas en el visor, dónde cae cada una
-respecto al punto de mira, y te deja agregar miras nuevas arrastrando el `.zip` o el `.blk` que bajaste.
+respecto al punto de mira, y te deja agregar miras nuevas arrastrando el `.zip` o el `.blk` que bajaste. También
+instala mods de voces (tripulación, radio) arrastrando su `.zip`.
 
 ## Usarla
 
@@ -9,7 +10,7 @@ respecto al punto de mira, y te deja agregar miras nuevas arrastrando el `.zip` 
    4.8, que ya viene con Windows 10 y 11.
 2. Si Windows dice «Windows protegió tu PC» (el programa no está firmado): **Más información → Ejecutar de todas
    formas**.
-3. Arrastra a la ventana los `.zip`, `.blk` o carpetas de miras que bajaste (o usa **Agregar miras…**).
+3. Arrastra a la ventana los `.zip`, `.blk` o carpetas de miras o de voces que bajaste (o usa **Agregar…**).
 
 Qué hace con ellas:
 
@@ -21,6 +22,19 @@ Qué hace con ellas:
 - Clic en una mira: en grande, con dónde cae respecto al punto de mira. **Quitar** la manda a la papelera.
 
 Si no encuentra tu carpeta (Documentos movido a otro disco, por ejemplo), elígela con **Cambiar carpeta**.
+
+### Voces
+
+Un `.zip` que trae sonidos (archivos `.bank`, como los mods de voces de tripulación de WT Live) va a la carpeta del
+juego, no a la de miras:
+
+- Los archivos se copian a `War Thunder\sound\mod` (los originales del juego no se tocan).
+- Prende los mods de sonido en `config.blk` (`enable_mod:b=yes` dentro de `sound{}`); guarda una copia del
+  `config.blk` de antes en `%APPDATA%\WaifuOnSight`.
+- Busca el juego en las bibliotecas de Steam y donde lo instala el launcher de Gaijin; si no lo encuentra, te
+  pide la carpeta (la que tiene `config.blk`).
+- Con War Thunder abierto no hace nada: ciérralo primero.
+- **Quitar voces** manda los archivos de `sound\mod` a la papelera y vuelven las voces normales.
 
 ## Compilar
 

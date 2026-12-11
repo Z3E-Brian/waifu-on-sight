@@ -33,6 +33,9 @@ namespace WaifuOnSight.Pruebas
             Correr(AgregaDesdeZipSinPisarNada);
             Correr(AcomodaLasSueltas);
             Correr(EncuentraLaCuentaMasUsada);
+            Correr(InstalaVocesYPrendeLosMods);
+            Correr(PrendeLosModsEnCualquierConfig);
+            Correr(EncuentraElJuego);
             Correr(DibujaEnSuLugar);
             Console.WriteLine(fallas == 0 ? "Todo bien." : fallas + " fallas.");
             return fallas == 0 ? 0 : 1;
@@ -153,6 +156,93 @@ namespace WaifuOnSight.Pruebas
             Igual(Path.Combine(nueva, "UserSights"), Carpetas.DeUserSights(Path.GetDirectoryName(nueva) + "\\"), "eligió la de la cuenta");
             Igual(Path.Combine(nueva, "UserSights"), Carpetas.DeUserSights(Path.Combine(nueva, "UserSights")), "eligió UserSights");
             Directory.Delete(tmp, true);
+        }
+
+        static void InstalaVocesYPrendeLosMods()
+        {
+            string tmp = Temporal();
+            string juego = Path.Combine(tmp, "War Thunder");
+            Directory.CreateDirectory(Path.Combine(juego, "sound"));
+            File.WriteAllText(Path.Combine(juego, "sound", "_crew_dialogs_ground_jp.bank"), "original");
+            File.WriteAllText(Path.Combine(juego, "config.blk"), "graphics{\r\n  vsync:b=no\r\n}\r\nsound{\r\n  fmod_sound_enable:b=yes\r\n}\r\n");
+            Cierto(Carpetas.EsJuego(juego), "reconoce la carpeta del juego");
+            Cierto(!Carpetas.EsJuego(tmp), "y la que no es");
+            string zip = Path.Combine(tmp, "GuP Crew.zip");
+            File.WriteAllBytes(zip, Zip(new Dictionary<string, byte[]>
+            {
+                { "_crew_dialogs_ground_jp.bank", Encoding.UTF8.GetBytes("jp") },
+                { "_crew_dialogs_ground_jp.assets.bank", Encoding.UTF8.GetBytes("jp assets") },
+                { "Radio/crew_dialogs_common.bank", Encoding.UTF8.GetBytes("radio") },
+                { "leeme.txt", Encoding.UTF8.GetBytes("hola") },
+            }));
+            Cierto(Sonido.TraeSonido(zip), "el zip trae sonidos");
+            Cierto(!Sonido.TraeSonido(Path.Combine(muestras, "Estrella.blk")), "una mira no");
+
+            var papelera = new List<string>();
+            string respaldo = Path.Combine(tmp, "respaldo", "config.blk");
+            Sonido.Resultado r = Sonido.Instalar(new[] { zip }, juego, papelera.Add, respaldo);
+            string mod = Path.Combine(juego, "sound", "mod");
+            Igual("jp", File.ReadAllText(Path.Combine(mod, "_crew_dialogs_ground_jp.bank")), "el banco va a sound\\mod");
+            Cierto(File.Exists(Path.Combine(mod, "crew_dialogs_common.bank")), "sin la subcarpeta del zip");
+            Cierto(!File.Exists(Path.Combine(mod, "leeme.txt")), "lo que no es banco no va");
+            Igual("original", File.ReadAllText(Path.Combine(juego, "sound", "_crew_dialogs_ground_jp.bank")), "el original no se toca");
+            Igual("graphics{\r\n  vsync:b=no\r\n}\r\nsound{\r\n  enable_mod:b=yes\r\n  fmod_sound_enable:b=yes\r\n}\r\n",
+                  File.ReadAllText(Path.Combine(juego, "config.blk")), "enable_mod en sound{}, con fin de línea de Windows");
+            Cierto(File.Exists(respaldo), "respaldo de config.blk");
+            Cierto(r.ConfigCambiada, "avisa que prendió los mods");
+            Igual("Voces instaladas: 3 bancos (radio, voces de tanque) · mods de sonido prendidos. Abre el juego para escucharlas.",
+                  r.Resumen(), "resumen");
+
+            Sonido.Resultado otraVez = Sonido.Instalar(new[] { zip }, juego, papelera.Add, respaldo);
+            Igual(0, otraVez.Reemplazados, "lo mismo dos veces no reemplaza nada");
+            Cierto(!otraVez.ConfigCambiada, "ya estaba prendido");
+            File.WriteAllText(Path.Combine(tmp, "_crew_dialogs_ground_jp.bank"), "otro mod");
+            Sonido.Resultado otro = Sonido.Instalar(new[] { Path.Combine(tmp, "_crew_dialogs_ground_jp.bank") }, juego, papelera.Add, respaldo);
+            Igual(1, otro.Reemplazados, "el de otro mod se reemplaza");
+            Igual(Path.Combine(mod, "_crew_dialogs_ground_jp.bank"), papelera.Single(), "y el viejo va a la papelera");
+
+            string dos = Path.Combine(tmp, "Dos.zip");
+            File.WriteAllBytes(dos, Zip(new Dictionary<string, byte[]>
+            {
+                { "A/_crew_dialogs_ground_de.bank", Encoding.UTF8.GetBytes("a") },
+                { "B/_crew_dialogs_ground_de.bank", Encoding.UTF8.GetBytes("b") },
+            }));
+            try
+            {
+                Sonido.Instalar(new[] { dos }, juego, papelera.Add, respaldo);
+                Falla("dos bancos distintos con el mismo nombre deberían fallar");
+            }
+            catch (IOException) { }
+            Cierto(!File.Exists(Path.Combine(mod, "_crew_dialogs_ground_de.bank")), "y no instala nada a medias");
+
+            Igual(3, Sonido.Instalados(juego).Count, "tres bancos puestos");
+            Igual(3, Sonido.Quitar(juego, f => File.Delete(f)), "quitar las voces");
+            Igual(0, Sonido.Instalados(juego).Count, "vuelven las normales");
+            Directory.Delete(tmp, true);
+        }
+
+        static void PrendeLosModsEnCualquierConfig()
+        {
+            string tmp = Temporal();
+            string c = Path.Combine(tmp, "config.blk");
+            File.WriteAllText(c, "sound{\n  enable_mod:b=no\n  speakerMode:t=\"auto\"\n}\nvideo{\n}\n");
+            Cierto(!Sonido.ModsPrendidos(c), "apagado");
+            Cierto(Sonido.PrenderMods(c, null), "lo prende");
+            Igual("sound{\n  enable_mod:b=yes\n  speakerMode:t=\"auto\"\n}\nvideo{\n}\n", File.ReadAllText(c), "cambia el no por yes");
+            File.WriteAllText(c, "video{\n  sound{\n  }\n}\n");
+            Sonido.PrenderMods(c, null);
+            Cierto(Sonido.ModsPrendidos(c), "sin bloque sound de primer nivel: lo agrega");
+            Cierto(File.ReadAllText(c).StartsWith("video{\n  sound{\n  }\n}"), "el sound de adentro de otro bloque no se toca");
+            Directory.Delete(tmp, true);
+        }
+
+        static void EncuentraElJuego()
+        {
+            string vdf = "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"C:\\\\Program Files (x86)\\\\Steam\"\n\t}\n" +
+                         "\t\"1\"\n\t{\n\t\t\"path\"\t\t\"D:\\\\SteamLibrary\"\n\t}\n}\n";
+            Igual(@"C:\Program Files (x86)\Steam|D:\SteamLibrary", string.Join("|", Carpetas.RutasDeVdf(vdf)), "bibliotecas de Steam");
+            string primera = Carpetas.Juegos(new[] { @"D:\SteamLibrary" }, new[] { @"E:\Juegos\War Thunder" }).First();
+            Igual(@"D:\SteamLibrary\steamapps\common\War Thunder", primera, "primero en Steam");
         }
 
         static void DibujaEnSuLugar()

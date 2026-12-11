@@ -8,7 +8,7 @@
     <AssemblyName>WaifuOnSight</AssemblyName>
     <AssemblyTitle>Waifu on Sight</AssemblyTitle>
     <Product>Waifu on Sight</Product>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <ApplicationIcon>miras.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <DebugType>none</DebugType>

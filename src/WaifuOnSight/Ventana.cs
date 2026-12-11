@@ -13,7 +13,8 @@ namespace WaifuOnSight
 {
     /// <summary>
     /// La ventana: las miras de la cuenta dibujadas en el visor. Se agregan arrastrando .zip, .blk o carpetas (o con
-    /// el botón), y las que quedaron donde el juego no las lee se acomodan con un clic.
+    /// el botón), y las que quedaron donde el juego no las lee se acomodan con un clic. Un .zip de voces (bancos de
+    /// sonido) que se arrastre va a la carpeta del juego.
     /// </summary>
     sealed class Ventana : Form
     {
@@ -24,10 +25,13 @@ namespace WaifuOnSight
         readonly Label carpetaTexto;
         readonly Label mensaje;
         readonly Button acomodarTodas;
+        readonly Button quitarVoces;
         readonly Timer borrarMensaje = new Timer { Interval = 9000 };
         readonly Dictionary<string, Dibujado> dibujos = new Dictionary<string, Dibujado>();
         string userSights;
+        string juego;
         string firma;
+        bool instalando;
 
         sealed class Dibujado
         {
@@ -36,8 +40,10 @@ namespace WaifuOnSight
             public string Error;
         }
 
-        static string Configuracion =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WaifuOnSight", "carpeta.txt");
+        static string Datos => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WaifuOnSight");
+        static string Configuracion => Path.Combine(Datos, "carpeta.txt");
+        static string ConfiguracionJuego => Path.Combine(Datos, "juego.txt");
+        static string RespaldoConfig => Path.Combine(Datos, "config.blk.antes-voces");
 
         public Ventana()
         {
@@ -65,11 +71,14 @@ namespace WaifuOnSight
             acomodarTodas = Tema.Boton("Acomodar", false);
             acomodarTodas.Visible = false;
             acomodarTodas.Click += (s, e) => AcomodarSueltas();
-            Button agregar = Tema.Boton("Agregar miras…", true);
+            quitarVoces = Tema.Boton("Quitar voces", false);
+            quitarVoces.Visible = false;
+            quitarVoces.Click += (s, e) => QuitarVoces();
+            Button agregar = Tema.Boton("Agregar…", true);
             agregar.Click += (s, e) => ElegirArchivos();
             Button abrir = Tema.Boton("Abrir carpeta", false);
             abrir.Click += (s, e) => AbrirCarpeta();
-            foreach (Button b in new[] { acomodarTodas, abrir, agregar })
+            foreach (Button b in new[] { acomodarTodas, quitarVoces, abrir, agregar })
             {
                 b.Margin = new Padding(E(8), 0, 0, 0);
                 botones.Controls.Add(b);
@@ -114,6 +123,7 @@ namespace WaifuOnSight
             Activated += (s, e) => Recargar(false);   // por si cambió algo afuera (el juego, el explorador)
 
             userSights = CarpetaInicial();
+            juego = JuegoInicial();
             Recargar(true);
         }
 
@@ -166,6 +176,61 @@ namespace WaifuOnSight
             Recargar(true);
         }
 
+        static string JuegoInicial()
+        {
+            try
+            {
+                if (File.Exists(ConfiguracionJuego))
+                {
+                    string guardada = File.ReadAllText(ConfiguracionJuego, Encoding.UTF8).Trim();
+                    if (Carpetas.EsJuego(guardada))
+                        return guardada;
+                }
+            }
+            catch (IOException) { }
+            return Carpetas.Juego();
+        }
+
+        /// <summary>La carpeta del juego (para las voces); si no la encontró, la pide.</summary>
+        bool HayJuego()
+        {
+            if (Carpetas.EsJuego(juego))
+                return true;
+            using (var dialogo = new FolderBrowserDialog
+            {
+                Description = "No encontré dónde está instalado War Thunder. Elige su carpeta (la que tiene config.blk " +
+                              "y la carpeta sound; con Steam: steamapps › common › War Thunder)",
+                ShowNewFolderButton = false,
+            })
+            {
+                while (dialogo.ShowDialog(this) == DialogResult.OK)
+                {
+                    if (Carpetas.EsJuego(dialogo.SelectedPath))
+                    {
+                        juego = dialogo.SelectedPath;
+                        try
+                        {
+                            Directory.CreateDirectory(Datos);
+                            File.WriteAllText(ConfiguracionJuego, juego, Encoding.UTF8);
+                        }
+                        catch (IOException) { }
+                        return true;
+                    }
+                    MessageBox.Show(this, "Esa no es la carpeta del juego: no tiene config.blk ni la carpeta sound.",
+                                    "Waifu on Sight", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            }
+            return false;
+        }
+
+        bool JuegoCerrado()
+        {
+            if (!Process.GetProcessesByName("aces").Any())
+                return true;
+            Avisar("Cierra War Thunder primero: con el juego abierto no se pueden cambiar las voces.", Tema.Mal);
+            return false;
+        }
+
         bool HayCarpeta()
         {
             if (userSights != null)
@@ -192,12 +257,10 @@ namespace WaifuOnSight
         // ---------- agregar, acomodar, quitar ----------
         void ElegirArchivos()
         {
-            if (!HayCarpeta())
-                return;
             using (var dialogo = new OpenFileDialog
             {
-                Title = "Agregar miras",
-                Filter = "Miras (*.zip; *.blk)|*.zip;*.blk|Todos los archivos|*.*",
+                Title = "Agregar miras o voces",
+                Filter = "Miras y voces (*.zip; *.blk; *.bank)|*.zip;*.blk;*.bank|Todos los archivos|*.*",
                 Multiselect = true,
             })
             {
@@ -211,7 +274,13 @@ namespace WaifuOnSight
 
         void Agregar(string[] rutas)
         {
-            if (rutas == null || rutas.Length == 0 || !HayCarpeta())
+            if (rutas == null || rutas.Length == 0)
+                return;
+            string[] voces = rutas.Where(Sonido.TraeSonido).ToArray();
+            if (voces.Length > 0)
+                AgregarVoces(voces);
+            rutas = rutas.Except(voces).ToArray();
+            if (rutas.Length == 0 || !HayCarpeta())
                 return;
             try
             {
@@ -223,6 +292,55 @@ namespace WaifuOnSight
                 Avisar(e.Message, Tema.Mal);
             }
             Recargar(true);
+        }
+
+        void AgregarVoces(string[] rutas)
+        {
+            if (instalando || !HayJuego() || !JuegoCerrado())
+                return;
+            instalando = true;
+            UseWaitCursor = true;
+            Avisar("Instalando voces…", Tema.Tenue);
+            string destino = juego;
+            Task.Run(() => Sonido.Instalar(rutas, destino, Papelera, RespaldoConfig)).ContinueWith(tarea =>
+            {
+                instalando = false;
+                UseWaitCursor = false;
+                Exception e = tarea.Exception?.GetBaseException();
+                if (e == null)
+                    Avisar(tarea.Result.Resumen(), Tema.Bien);
+                else
+                    Avisar(e is IOException || e is UnauthorizedAccessException ? e.Message : "No se pudo: " + e.Message, Tema.Mal);
+                Recargar(true);
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        void QuitarVoces()
+        {
+            if (!HayJuego() || !JuegoCerrado())
+                return;
+            if (MessageBox.Show(this, "¿Quitar las voces instaladas? Los archivos van a la papelera y vuelven las voces " +
+                                "normales del juego.", "Waifu on Sight", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK)
+                return;
+            try
+            {
+                int n = Sonido.Quitar(juego, Papelera);
+                Avisar("Voces quitadas (" + n + " archivos en la papelera). Vuelven las normales.", Tema.Tenue);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is OperationCanceledException)
+            {
+                Avisar(e.Message, Tema.Mal);
+            }
+            Recargar(true);
+        }
+
+        /// <summary>A la papelera, siempre desde la ventana (el diálogo de errores de Windows lo pide).</summary>
+        void Papelera(string ruta)
+        {
+            if (InvokeRequired)
+                Invoke((Action)(() => Papelera(ruta)));
+            else
+                FileSystem.DeleteFile(ruta, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
         }
 
         void AcomodarSueltas()
@@ -333,7 +451,7 @@ namespace WaifuOnSight
         {
             List<string> miras = Miras();
             List<string> claves = miras.Select(Clave).ToList();
-            string nueva = (userSights ?? "") + "\n" + string.Join("\n", claves);
+            string nueva = (userSights ?? "") + "\n" + string.Join("\n", claves) + "\n" + string.Join("|", Sonido.Instalados(juego));
             if (!siempre && nueva == firma)
                 return;
             firma = nueva;
@@ -365,11 +483,15 @@ namespace WaifuOnSight
             int sueltas = lista.Controls.OfType<Tarjeta>().Count(t => !t.EnSuLugar);
             acomodarTodas.Visible = sueltas > 0;
             acomodarTodas.Text = sueltas == 1 ? "Acomodar 1 suelta" : "Acomodar " + sueltas + " sueltas";
-            subtitulo.Text = (miras.Count == 1 ? "1 mira" : miras.Count + " miras") + " · arrastra aquí los .zip o .blk para agregar";
+            List<string> bancos = Sonido.Instalados(juego);
+            quitarVoces.Visible = bancos.Count > 0;
+            string voces = bancos.Count > 0 ? " · voces puestas (" + string.Join(", ", Sonido.TiposDe(bancos)) + ")" : "";
+            subtitulo.Text = (miras.Count == 1 ? "1 mira" : miras.Count + " miras") + voces +
+                             " · arrastra aquí los .zip de miras o de voces";
             carpetaTexto.Text = userSights ?? "No encontré la carpeta de War Thunder";
             vacio.Text = userSights == null
                 ? "No encontré la carpeta de War Thunder.\nAbre el juego una vez, o elígela con «Cambiar carpeta»."
-                : "Todavía no tienes miras.\nArrastra aquí los .zip o .blk que bajaste.";
+                : "Todavía no tienes miras.\nArrastra aquí los .zip o .blk que bajaste (o un .zip de voces).";
             vacio.Visible = miras.Count == 0;
             lista.Visible = miras.Count > 0;
         }
