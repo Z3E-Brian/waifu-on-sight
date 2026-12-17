@@ -36,6 +36,8 @@ namespace WaifuOnSight.Pruebas
             Correr(InstalaVocesYPrendeLosMods);
             Correr(PrendeLosModsEnCualquierConfig);
             Correr(EncuentraElJuego);
+            Correr(LeeLosTiposDeTanqueDelJuego);
+            Correr(PoneMirasPorTipo);
             Correr(DibujaEnSuLugar);
             Console.WriteLine(fallas == 0 ? "Todo bien." : fallas + " fallas.");
             return fallas == 0 ? 0 : 1;
@@ -149,8 +151,13 @@ namespace WaifuOnSight.Pruebas
             File.WriteAllText(Path.Combine(vieja, "global.blk"), "");
             File.WriteAllText(Path.Combine(nueva, "global.blk"), "");
             File.SetLastWriteTimeUtc(Path.Combine(vieja, "global.blk"), DateTime.UtcNow.AddDays(-30));
+            // «last» es una copia que el juego escribe junto con la de la cuenta (un instante después): no es una cuenta
+            string last = Path.Combine(documentos, "My Games", "WarThunder", "Saves", "last", "production");
+            Directory.CreateDirectory(last);
+            File.WriteAllText(Path.Combine(last, "global.blk"), "");
+            File.SetLastWriteTimeUtc(Path.Combine(last, "global.blk"), DateTime.UtcNow.AddMinutes(1));
             List<string> cuentas = Carpetas.Cuentas(new[] { documentos, Path.Combine(tmp, "No existe"), documentos });
-            Igual(2, cuentas.Count, "dos cuentas, sin repetir");
+            Igual(2, cuentas.Count, "dos cuentas, sin repetir y sin «last»");
             Igual(Path.GetFullPath(nueva), cuentas[0], "la usada hace poco primero");
             Igual(Path.Combine(nueva, "UserSights"), Carpetas.DeUserSights(nueva), "eligió production");
             Igual(Path.Combine(nueva, "UserSights"), Carpetas.DeUserSights(Path.GetDirectoryName(nueva) + "\\"), "eligió la de la cuenta");
@@ -243,6 +250,97 @@ namespace WaifuOnSight.Pruebas
             Igual(@"C:\Program Files (x86)\Steam|D:\SteamLibrary", string.Join("|", Carpetas.RutasDeVdf(vdf)), "bibliotecas de Steam");
             string primera = Carpetas.Juegos(new[] { @"D:\SteamLibrary" }, new[] { @"E:\Juegos\War Thunder" }).First();
             Igual(@"D:\SteamLibrary\steamapps\common\War Thunder", primera, "primero en Steam");
+        }
+
+        static void LeeLosTiposDeTanqueDelJuego()
+        {
+            // char.vromfs.bin de juguete con el formato del juego (herramientas/vromfs_de_prueba.py)
+            string tmp = Temporal();
+            File.Copy(Path.Combine(muestras, "char.vromfs.bin"), Path.Combine(tmp, "char.vromfs.bin"));
+            string cache = Path.Combine(tmp, "cache", "tanques.txt");
+            Dictionary<string, Tanque> t = Tanques.DelJuego(tmp, cache);
+            Igual(5, t.Count, "los cinco tanques, sin el avión");
+            Igual(Tanques.Ligeros, t["us_ligero"].Tipo, "ligero por su etiqueta");
+            Igual(Tanques.Medianos, t["us_mediano"].Tipo, "mediano");
+            Igual(Tanques.Pesados, t["de_pesado"].Tipo, "pesado");
+            Igual(Tanques.Cazatanques, t["de_caza"].Tipo, "cazatanques");
+            Igual(Tanques.Antiaereos, t["su_aa"].Tipo, "antiaéreo");
+            Igual("country_germany_4", t["de_pesado"].DeSuRango, "nación y rango");
+            Cierto(File.Exists(cache), "guarda lo leído");
+            File.WriteAllText(Path.Combine(tmp, "char.vromfs.bin"), "roto");
+            try
+            {
+                Tanques.DelJuego(tmp, cache);
+                Falla("con el juego cambiado debería volver a leerlo (y fallar con este archivo roto)");
+            }
+            catch (FormatException) { }
+        }
+
+        static void PoneMirasPorTipo()
+        {
+            var tanques = new Dictionary<string, Tanque>
+            {
+                ["us_ligero"] = new Tanque(Tanques.Ligeros, "country_usa", 2),
+                ["us_mediano"] = new Tanque(Tanques.Medianos, "country_usa", 3),
+                ["de_pesado"] = new Tanque(Tanques.Pesados, "country_germany", 4),
+                ["su_aa"] = new Tanque(Tanques.Antiaereos, "country_ussr", 5),
+                ["sin_usar"] = new Tanque(Tanques.Medianos, "country_usa", 1),
+            };
+            // la configuración de una cuenta (CRLF, como la escribe el juego)
+            string global = File.ReadAllText(Path.Combine(muestras, "cuenta", "global.blk"));
+            List<MirasPorTipo.Tipo> estado = MirasPorTipo.Estado(global, tanques);
+            Igual(string.Join(",", Tanques.Tipos), string.Join(",", estado.Select(e => e.Clave)), "los cinco tipos en orden");
+            MirasPorTipo.Tipo ligeros = estado[0], medianos = estado[1], pesados = estado[2], antiaereos = estado[4];
+            Igual("Estrella", ligeros.Vehiculos["us_ligero"], "la mira propia");
+            Igual("Corazon", pesados.Vehiculos["de_pesado"], "sin mira propia: la de su nación y rango");
+            Igual(null, medianos.Vehiculos["us_mediano"], "el de un preset, con la del juego");
+            Cierto(!medianos.Vehiculos.ContainsKey("sin_usar"), "solo los que usó");
+            Igual(1, antiaereos.Vehiculos.Count, "el antiaéreo del preset");
+            Cierto(ligeros.TodosCon("Estrella") && !ligeros.TodosCon("Corazon"), "todos con esa mira");
+            Igual("En ligeros", MirasPorTipo.Uso("Estrella", estado), "dónde está puesta");
+            Igual(null, MirasPorTipo.Uso("Rombo abajo", estado), "en ningún tanque");
+            var tres = new[]
+            {
+                new MirasPorTipo.Tipo { Nombre = "Ligeros", Vehiculos = { ["a"] = "X" } },
+                new MirasPorTipo.Tipo { Nombre = "Medianos", Vehiculos = { ["b"] = "Y" } },
+                new MirasPorTipo.Tipo { Nombre = "Antiaéreos", Vehiculos = { ["c"] = "X", ["d"] = "Y" } },
+                new MirasPorTipo.Tipo { Nombre = "Pesados", Vehiculos = { ["e"] = "X" } },
+            };
+            Igual("En ligeros, antiaéreos (1 de 2) y pesados", MirasPorTipo.Uso("X", tres), "varios tipos");
+
+            int cambios;
+            string nuevo = MirasPorTipo.Poner(global, "Rombo abajo", pesados.Vehiculos.Keys, tanques, out cambios);
+            Igual(1, cambios, "pone la mira al pesado");
+            List<MirasPorTipo.Tipo> despues = MirasPorTipo.Estado(nuevo, tanques);
+            Igual("Rombo abajo", despues[2].Vehiculos["de_pesado"], "el pesado con su mira");
+            Igual("Estrella", despues[0].Vehiculos["us_ligero"], "el ligero no cambia");
+            despues[1].Vehiculos["otro"] = "Rombo abajo";
+            Igual("En medianos (1 de 2) y pesados", MirasPorTipo.Uso("Rombo abajo", despues), "solo algunos de un tipo");
+            int i = nuevo.IndexOf("        de_pesado{\r\n          crosshair:t=\"Rombo abajo\"\r\n          crosshairColor:c=255, 0, 0, 255",
+                                  nuevo.IndexOf("tankSightSettings{", StringComparison.Ordinal), StringComparison.Ordinal);
+            Cierto(i > 0, "la entrada nueva copia la de su nación y rango (colores incluidos)");
+            Cierto(nuevo.Contains("country_germany_4{\r\n          crosshair:t=\"Corazon\""), "la de su rango queda igual");
+            Cierto(!System.Text.RegularExpressions.Regex.IsMatch(nuevo, "[^\r]\n"), "sigue con CRLF");
+
+            nuevo = MirasPorTipo.Poner(nuevo, "Rombo abajo", new[] { "us_ligero", "de_pesado", "us_mediano" }, tanques, out cambios);
+            Igual(2, cambios, "cambia la del ligero y crea la del mediano (el pesado ya la tenía)");
+            Cierto(nuevo.Contains("          bulletType{\r\n            font:t=\"hud\""), "no toca el resto de la entrada");
+            MirasPorTipo.Poner(nuevo, "Rombo abajo", new[] { "us_ligero", "de_pesado" }, tanques, out cambios);
+            Igual(0, cambios, "si ya la tenían no cambia nada");
+            try
+            {
+                MirasPorTipo.Poner(global, "mal\"nombre", new[] { "us_ligero" }, tanques, out cambios);
+                Falla("un nombre con comillas rompería el archivo");
+            }
+            catch (ArgumentException) { }
+
+            // en el archivo: con respaldo
+            string tmp = Temporal();
+            string archivo = Path.Combine(tmp, "global.blk"), respaldos = Path.Combine(tmp, "respaldos");
+            File.WriteAllText(archivo, global, new UTF8Encoding(false));
+            Igual(2, MirasPorTipo.Poner(archivo, "Rombo abajo", new[] { "us_ligero", "su_aa" }, tanques, respaldos), "en el archivo");
+            Igual("Rombo abajo", MirasPorTipo.Leer(archivo, tanques)[4].Vehiculos["su_aa"], "quedó guardada");
+            Igual(global, File.ReadAllText(Directory.GetFiles(respaldos).Single()), "respaldo del original");
         }
 
         static void DibujaEnSuLugar()

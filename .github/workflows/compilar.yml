@@ -28,6 +28,15 @@ jobs:
           New-Item -ItemType Directory -Force (Join-Path $us 'all_tanks') | Out-Null
           Copy-Item pruebas\muestras\*.blk (Join-Path $us 'all_tanks')
           Copy-Item pruebas\muestras\suelta\*.blk $us
+          # un juego de muestra (tipos de tanque) y la configuración de la cuenta: las tarjetas dicen dónde está puesta cada mira
+          Copy-Item pruebas\muestras\cuenta\global.blk (Split-Path $us)
+          $juego = Join-Path $env:RUNNER_TEMP 'War Thunder'
+          New-Item -ItemType Directory -Force (Join-Path $juego 'sound') | Out-Null
+          Set-Content (Join-Path $juego 'config.blk') 'sound{}'
+          Copy-Item pruebas\muestras\char.vromfs.bin $juego
+          $datos = Join-Path $env:APPDATA 'WaifuOnSight'
+          New-Item -ItemType Directory -Force $datos | Out-Null
+          Set-Content (Join-Path $datos 'juego.txt') $juego
           $app = Start-Process publicar\WaifuOnSight.exe -PassThru
           Start-Sleep -Seconds 10
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing

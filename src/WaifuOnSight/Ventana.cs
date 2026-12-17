@@ -14,7 +14,8 @@ namespace WaifuOnSight
     /// <summary>
     /// La ventana: las miras de la cuenta dibujadas en el visor. Se agregan arrastrando .zip, .blk o carpetas (o con
     /// el botón), y las que quedaron donde el juego no las lee se acomodan con un clic. Un .zip de voces (bancos de
-    /// sonido) que se arrastre va a la carpeta del juego.
+    /// sonido) que se arrastre va a la carpeta del juego. Una mira se puede poner a todos los tanques de un tipo
+    /// (ligeros, antiaéreos…): eso va a la configuración de la cuenta (global.blk).
     /// </summary>
     sealed class Ventana : Form
     {
@@ -30,6 +31,8 @@ namespace WaifuOnSight
         readonly Dictionary<string, Dibujado> dibujos = new Dictionary<string, Dibujado>();
         string userSights;
         string juego;
+        Task<Dictionary<string, Tanque>> tanques;   // el tipo de cada tanque del juego (se lee aparte: tarda un poco)
+        List<MirasPorTipo.Tipo> porTipo;            // los tanques de la cuenta por tipo, con su mira
         string firma;
         bool instalando;
 
@@ -44,6 +47,9 @@ namespace WaifuOnSight
         static string Configuracion => Path.Combine(Datos, "carpeta.txt");
         static string ConfiguracionJuego => Path.Combine(Datos, "juego.txt");
         static string RespaldoConfig => Path.Combine(Datos, "config.blk.antes-voces");
+        static string CacheTanques => Path.Combine(Datos, "tanques.txt");
+        static string Respaldos => Path.Combine(Datos, "respaldos");
+        string GlobalBlk => userSights == null ? null : Path.Combine(Path.GetDirectoryName(userSights), "global.blk");
 
         public Ventana()
         {
@@ -124,6 +130,7 @@ namespace WaifuOnSight
 
             userSights = CarpetaInicial();
             juego = JuegoInicial();
+            CargarTanques();
             Recargar(true);
         }
 
@@ -208,6 +215,7 @@ namespace WaifuOnSight
                     if (Carpetas.EsJuego(dialogo.SelectedPath))
                     {
                         juego = dialogo.SelectedPath;
+                        CargarTanques();
                         try
                         {
                             Directory.CreateDirectory(Datos);
@@ -223,11 +231,12 @@ namespace WaifuOnSight
             return false;
         }
 
-        bool JuegoCerrado()
+        /// <summary>¿War Thunder está cerrado? Si no, avisa que <paramref name="que"/> no se puede cambiar así.</summary>
+        bool JuegoCerrado(string que)
         {
             if (!Process.GetProcessesByName("aces").Any())
                 return true;
-            Avisar("Cierra War Thunder primero: con el juego abierto no se pueden cambiar las voces.", Tema.Mal);
+            Avisar("Cierra War Thunder primero: con el juego abierto no se pueden cambiar " + que + ".", Tema.Mal);
             return false;
         }
 
@@ -296,7 +305,7 @@ namespace WaifuOnSight
 
         void AgregarVoces(string[] rutas)
         {
-            if (instalando || !HayJuego() || !JuegoCerrado())
+            if (instalando || !HayJuego() || !JuegoCerrado("las voces"))
                 return;
             instalando = true;
             UseWaitCursor = true;
@@ -317,7 +326,7 @@ namespace WaifuOnSight
 
         void QuitarVoces()
         {
-            if (!HayJuego() || !JuegoCerrado())
+            if (!HayJuego() || !JuegoCerrado("las voces"))
                 return;
             if (MessageBox.Show(this, "¿Quitar las voces instaladas? Los archivos van a la papelera y vuelven las voces " +
                                 "normales del juego.", "Waifu on Sight", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK)
@@ -399,6 +408,83 @@ namespace WaifuOnSight
             borrarMensaje.Start();
         }
 
+        // ---------- miras por tipo de tanque ----------
+        void CargarTanques()
+        {
+            tanques = null;
+            if (!Carpetas.EsJuego(juego))
+                return;
+            string j = juego;
+            tanques = Task.Run(() => Tanques.DelJuego(j, CacheTanques));
+            tanques.ContinueWith(_ => Recargar(true), TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        /// <summary>
+        /// Los tanques de la cuenta por tipo, con su mira; null si todavía no se puede saber (y en
+        /// <paramref name="porque"/>, por qué).
+        /// </summary>
+        public List<MirasPorTipo.Tipo> EstadoPorTipo(out string porque)
+        {
+            porque = null;
+            if (tanques == null)
+                porque = "No encontré dónde está instalado War Thunder: al elegir un tipo te pido su carpeta.";
+            else if (GlobalBlk == null || !File.Exists(GlobalBlk))
+                porque = "No encontré la configuración de tu cuenta (global.blk): abre el juego una vez.";
+            if (porque != null)
+                return null;
+            try
+            {
+                UseWaitCursor = !tanques.IsCompleted;
+                return MirasPorTipo.Leer(GlobalBlk, tanques.Result);
+            }
+            catch (Exception e)
+            {
+                porque = "No pude leer los tanques del juego: " + e.GetBaseException().Message;
+                return null;
+            }
+            finally
+            {
+                UseWaitCursor = false;
+            }
+        }
+
+        /// <summary>
+        /// Pone la mira a todos los tanques de la cuenta de ese tipo (<paramref name="tipo"/> null: de todos los
+        /// tipos). Devuelve qué pasó, para mostrarlo; <paramref name="bien"/> dice si se pudo.
+        /// </summary>
+        public string PonerPorTipo(string mira, string tipo, out bool bien)
+        {
+            bien = false;
+            if (!HayCarpeta() || !HayJuego())
+                return "Sin la carpeta del juego no sé qué tipo es cada tanque.";
+            if (!JuegoCerrado("las miras de tus tanques"))
+                return "Cierra War Thunder primero: al cerrarse guarda su configuración y borraría el cambio.";
+            List<MirasPorTipo.Tipo> estado = EstadoPorTipo(out string porque);
+            if (estado == null)
+                return porque;
+            string texto;
+            try
+            {
+                List<MirasPorTipo.Tipo> elegidos = estado.Where(e => tipo == null || e.Clave == tipo).ToList();
+                List<string> ids = elegidos.SelectMany(e => e.Vehiculos.Keys).ToList();
+                string cuales = tipo == null ? "tanques" : Tanques.Nombre(tipo).ToLowerInvariant();
+                if (ids.Count == 0)
+                    return "Todavía no tienes " + cuales + " (el juego los anota cuando los usas).";
+                int cambios = MirasPorTipo.Poner(GlobalBlk, mira, ids, tanques.Result, Respaldos);
+                texto = cambios == 0 ? "Tus " + cuales + " ya tenían «" + mira + "»."
+                    : "«" + mira + "» puesta en " + ids.Count + (tipo == null ? " tanques (todos)." : " " + cuales + ".");
+                bien = true;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is FormatException
+                                      || e is InvalidOperationException || e is ArgumentException)
+            {
+                texto = e.Message;
+            }
+            Avisar(texto, bien ? Tema.Bien : Tema.Mal);
+            Recargar(true);
+            return texto;
+        }
+
         // ---------- la lista ----------
         /// <summary>Las miras de la cuenta: las de las subcarpetas de UserSights y las que quedaron donde el juego no las lee.</summary>
         List<string> Miras()
@@ -451,10 +537,13 @@ namespace WaifuOnSight
         {
             List<string> miras = Miras();
             List<string> claves = miras.Select(Clave).ToList();
-            string nueva = (userSights ?? "") + "\n" + string.Join("\n", claves) + "\n" + string.Join("|", Sonido.Instalados(juego));
+            string global = GlobalBlk != null && File.Exists(GlobalBlk) ? Clave(GlobalBlk) : "";
+            string nueva = (userSights ?? "") + "\n" + string.Join("\n", claves) + "\n" + string.Join("|", Sonido.Instalados(juego))
+                           + "\n" + global + "|" + (tanques?.Status.ToString() ?? "");
             if (!siempre && nueva == firma)
                 return;
             firma = nueva;
+            porTipo = tanques != null && tanques.Status == TaskStatus.RanToCompletion ? EstadoPorTipo(out _) : null;
 
             foreach (string vieja in dibujos.Keys.Except(claves).ToList())
             {
@@ -469,6 +558,8 @@ namespace WaifuOnSight
             for (int i = 0; i < miras.Count; i++)
             {
                 var t = new Tarjeta(miras[i], Instalador.EnSuLugar(miras[i], userSights), escala);
+                if (porTipo != null && t.EnSuLugar)
+                    t.Puesta = MirasPorTipo.Uso(t.Nombre, porTipo);
                 t.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) VerDetalle((Tarjeta)s); };
                 t.ContextMenuStrip = MenuDe(t);
                 lista.Controls.Add(t);

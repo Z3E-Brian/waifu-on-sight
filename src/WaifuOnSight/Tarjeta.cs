@@ -6,7 +6,9 @@ using System.Windows.Forms;
 
 namespace WaifuOnSight
 {
-    /// <summary>Una mira en la lista: su dibujo en el visor, el nombre, para qué tanques es y dónde cae.</summary>
+    /// <summary>
+    /// Una mira en la lista: su dibujo en el visor, el nombre, para qué tanques es (o en cuáles está puesta) y dónde cae.
+    /// </summary>
     sealed class Tarjeta : Control
     {
         public const int AnchoImagen = 300;
@@ -44,6 +46,13 @@ namespace WaifuOnSight
 
         public string Nombre => Path.GetFileNameWithoutExtension(Ruta);
 
+        /// <summary>En qué tipos de tanque está puesta («En ligeros y medianos»), o null.</summary>
+        public string Puesta { get; set; }
+
+        /// <summary>¿Está en all_tanks? (la puede usar cualquier tanque, así que se puede poner por tipo)</summary>
+        public bool ParaTodos => EnSuLugar && string.Equals(Path.GetFileName(Path.GetDirectoryName(Ruta)), Instalador.Todos,
+                                                            StringComparison.OrdinalIgnoreCase);
+
         /// <summary>«Todos los tanques», «Solo us_m1_abrams» o el aviso de que el juego no la lee.</summary>
         public string Para
         {
@@ -51,9 +60,7 @@ namespace WaifuOnSight
             {
                 if (!EnSuLugar)
                     return "Fuera de lugar: el juego no la lee";
-                string carpeta = Path.GetFileName(Path.GetDirectoryName(Ruta));
-                return string.Equals(carpeta, Instalador.Todos, StringComparison.OrdinalIgnoreCase)
-                    ? "Todos los tanques" : "Solo " + carpeta;
+                return ParaTodos ? "Todos los tanques" : "Solo " + Path.GetFileName(Path.GetDirectoryName(Ruta));
             }
         }
 
@@ -114,8 +121,11 @@ namespace WaifuOnSight
             const TextFormatFlags linea = TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix
                                           | TextFormatFlags.SingleLine;
             TextRenderer.DrawText(g, Nombre, Tema.Negrita, nombre, Tema.Texto, linea);
-            string texto = !EnSuLugar || posicion == null ? Para : Para + " · " + posicion;
-            TextRenderer.DrawText(g, texto, Tema.Chica, detalle, EnSuLugar ? Tema.Tenue : Tema.Acento, linea);
+            string texto = Puesta ?? Para;
+            if (EnSuLugar && posicion != null)
+                texto += " · " + posicion;
+            Color color = !EnSuLugar ? Tema.Acento : Puesta != null ? Tema.Bien : Tema.Tenue;
+            TextRenderer.DrawText(g, texto, Tema.Chica, detalle, color, linea);
         }
     }
 }

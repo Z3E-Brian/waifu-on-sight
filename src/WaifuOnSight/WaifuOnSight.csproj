@@ -8,7 +8,7 @@
     <AssemblyName>WaifuOnSight</AssemblyName>
     <AssemblyTitle>Waifu on Sight</AssemblyTitle>
     <Product>Waifu on Sight</Product>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <ApplicationIcon>miras.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <DebugType>none</DebugType>
@@ -23,5 +23,10 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- zstd: los datos del juego (tipos de tanque) vienen comprimidos así -->
+    <PackageReference Include="ZstdSharp.Port" Version="0.8.6" />
+    <!-- mete las DLL dentro del .exe: sigue siendo un solo archivo -->
+    <PackageReference Include="Costura.Fody" Version="6.2.0" PrivateAssets="all" />
+    <PackageReference Include="Fody" Version="6.9.3" PrivateAssets="all" />
   </ItemGroup>
 </Project>

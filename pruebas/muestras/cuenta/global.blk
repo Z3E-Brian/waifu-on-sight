@@ -1,0 +1,31 @@
+      unitsSettings{
+        us_ligero{
+          USEROPT_WEAPONS:t="x"
+        }
+
+        jp_barco{
+        }
+
+        de_pesado{
+        }
+      }
+
+      tankSightSettings{
+        us_ligero{
+          crosshair:t="Estrella"
+          crosshairColor:c=0, 0, 0, 255
+
+          bulletType{
+            font:t="hud"
+          }
+        }
+
+        country_germany_4{
+          crosshair:t="Corazon"
+          crosshairColor:c=255, 0, 0, 255
+        }
+      }
+
+      presets{
+        preset:t="1|3,4|us_mediano,su_aa|Mi preset|tank|3,4"
+      }

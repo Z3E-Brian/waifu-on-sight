@@ -45,6 +45,9 @@ namespace WaifuOnSight
                 {
                     foreach (string cuenta in Directory.GetDirectories(saves))
                     {
+                        // «last» no es una cuenta: el juego copia ahí la configuración de la última que entró
+                        if (string.Equals(Path.GetFileName(cuenta), "last", StringComparison.OrdinalIgnoreCase))
+                            continue;
                         string produccion = Path.GetFullPath(Path.Combine(cuenta, "production"));
                         if (Directory.Exists(produccion) && !encontradas.Contains(produccion, StringComparer.OrdinalIgnoreCase))
                             encontradas.Add(produccion);
